@@ -4,13 +4,14 @@ from application.models import User, Department, Doctor
 from application.config import LocalDevelopmentConfig
 from application.database import db
 from application.security import jwt
-from application.routes import bp_app
 from flask_cors import CORS
 import os
 from application.celery_init import celery_init_app
 from celery.schedules import crontab
 from application.caching import cache
 from werkzeug.security import generate_password_hash
+from application.routes.auth import bp_app as auth_bp
+from application.routes.adminroutes import bp_app as admin_bp
 
 app = None
 
@@ -31,6 +32,8 @@ def create_app():
     db.init_app(app)
     jwt.init_app(app)
     app.register_blueprint(bp_app)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
     CORS(app, resources={r"/api/*": {"origins": "*"}})
     cache.init_app(app)
     app.app_context().push()
