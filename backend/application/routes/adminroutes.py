@@ -4,9 +4,9 @@ from functools import wraps
 from datetime import datetime, date, time
 from application.models import *
 from application.database import db
-from application.caching import cache
+#from application.caching import cache
 from celery.result import AsyncResult
-from .tasks import export_treatment_csv, daily_reminder, monthly_report
+#from .tasks import export_treatment_csv, daily_reminder, monthly_report
 from werkzeug.security import check_password_hash, generate_password_hash
 from application.security import role_required
 import os
@@ -20,7 +20,7 @@ bp_app = Blueprint('admin', __name__, url_prefix='/api/admin')
 # Admin Dashboard
 @bp_app.route('/dashboard')
 @role_required('admin')
-@cache.cached(timeout=30, key_prefix='admin_dashboard')
+#@cache.cached(timeout=30, key_prefix='admin_dashboard')
 def admin_dashboard():
     total_patients = User.query.filter_by(role='patient').count()
     total_doctors = Doctor.query.count()
@@ -57,7 +57,7 @@ def admin_dashboard():
 # Get all departments
 @bp_app.route('/departments', methods=['GET'])
 @jwt_required()
-@cache.cached(timeout=60, key_prefix='all_departments')
+#@cache.cached(timeout=60, key_prefix='all_departments')
 def get_departments():
     departments = Department.query.all()
     dept_list = [{
@@ -112,7 +112,7 @@ def delete_department(dept_id):
 # Get all doctors
 @bp_app.route('/doctors', methods=['GET'])
 @jwt_required()
-@cache.cached(timeout=30, key_prefix='all_doctors')
+#@cache.cached(timeout=30, key_prefix='all_doctors')
 def get_doctors():
     doctors = Doctor.query.filter_by(available=True).all()
     doctor_list = []
@@ -344,7 +344,7 @@ def delete_patient(patient_id):
 # Get all patients (Admin only)
 @bp_app.route('/patients', methods=['GET'])
 @role_required('admin')
-@cache.cached(timeout=30, key_prefix='all_patients')
+#@cache.cached(timeout=30, key_prefix='all_patients')
 def get_patients():
     patients = User.query.filter_by(role='patient').all()
     patient_list = [{

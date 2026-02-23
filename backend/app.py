@@ -6,9 +6,9 @@ from application.database import db
 from application.security import jwt
 from flask_cors import CORS
 import os
-from application.celery_init import celery_init_app
+#from application.celery_init import celery_init_app
 from celery.schedules import crontab
-from application.caching import cache
+#from application.caching import cache
 from werkzeug.security import generate_password_hash
 from application.routes.auth import bp_app as auth_bp
 from application.routes.adminroutes import bp_app as admin_bp
@@ -31,16 +31,15 @@ def create_app():
     
     db.init_app(app)
     jwt.init_app(app)
-    app.register_blueprint(bp_app)
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
     CORS(app, resources={r"/api/*": {"origins": "*"}})
-    cache.init_app(app)
+    #cache.init_app(app)
     app.app_context().push()
     return app
 
 app = create_app()
-celery = celery_init_app(app)
+#celery = celery_init_app(app)
 
 with app.app_context():
     db.create_all()
@@ -66,26 +65,7 @@ with app.app_context():
     
     
 
-from application.routes import *
-from application.tasks import daily_reminder, monthly_report
 
-@celery.on_after_finalize.connect
-def setup_periodic_tasks(sender, **kwargs):
-    # Should run daily at 8:00 AM
-   
-    sender.add_periodic_task(
-        crontab(hour=8, minute=0),  # Testing: every 1 minute
-        daily_reminder.s(),
-        name='daily-appointment-reminders'
-    )
-
-    # Should run on 1st day of every month at 9:00 AM
-    
-    sender.add_periodic_task(
-        crontab(day_of_month=1, hour=9, minute=0),  # Testing: every 3 minutes
-        monthly_report.s(),
-        name='monthly-activity-report'
-    )
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)

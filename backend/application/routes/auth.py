@@ -4,9 +4,10 @@ from functools import wraps
 from datetime import datetime, date, time
 from application.models import *
 from application.database import db
-from application.caching import cache
+#from application.caching import cache
 from celery.result import AsyncResult
-from .tasks import export_treatment_csv, daily_reminder, monthly_report
+#
+# from .tasks import export_treatment_csv, daily_reminder, monthly_report
 from werkzeug.security import check_password_hash, generate_password_hash
 from application.security import role_required
 import os
