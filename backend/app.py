@@ -12,6 +12,7 @@ from celery.schedules import crontab
 from werkzeug.security import generate_password_hash
 from application.routes.auth import bp_app as auth_bp
 from application.routes.adminroutes import bp_app as admin_bp
+from application.routes.doctorroutes import bp_app as doctor_bp
 
 app = None
 
@@ -33,6 +34,7 @@ def create_app():
     jwt.init_app(app)
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(doctor_bp)
     CORS(app, resources={r"/api/*": {"origins": "*"}})
     #cache.init_app(app)
     app.app_context().push()

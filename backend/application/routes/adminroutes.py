@@ -15,7 +15,6 @@ bp_app = Blueprint('admin', __name__, url_prefix='/api/admin')
 
 
 
-# ==================== ADMIN ROUTES ====================
 
 # Admin Dashboard
 @bp_app.route('/dashboard')

@@ -1,8 +1,8 @@
 <template>
-  <div style="min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+  <div style="min-height: 100vh">
     <div style="padding: 40px; text-align: center; color: white;">
-      <h1 style="font-size: 48px; margin-bottom: 20px;">Hospital Management System</h1>
-      <p style="font-size: 20px; margin-bottom: 40px;">Complete Healthcare Management Solution</p>
+      <h1 style="font-size: 48px; color: black; margin-bottom: 20px;">Hospital Management System</h1>
+      <p style="font-size: 20px; color: black; margin-bottom: 40px;">Complete Healthcare Management Solution</p>
       
       <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">
         <router-link to="/login" class="btn btn-primary" style="padding: 15px 40px; font-size: 18px; text-decoration: none;">

@@ -1,5 +1,5 @@
 <template>
-  <div style="min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 40px 20px;">
+  <div style="min-height: 100vh;">
     <div class="card" style="max-width: 600px; margin: 0 auto;">
       <h2 style="text-align: center; color: #333; margin-bottom: 30px;">Register New Account</h2>
       
