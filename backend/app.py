@@ -13,7 +13,7 @@ from werkzeug.security import generate_password_hash
 from application.routes.auth import bp_app as auth_bp
 from application.routes.adminroutes import bp_app as admin_bp
 from application.routes.doctorroutes import bp_app as doctor_bp
-
+from application.routes.patientroutes import bp_app as patient_bp
 app = None
 
 def create_app():
@@ -35,6 +35,7 @@ def create_app():
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(doctor_bp)
+    app.register_blueprint(patient_bp)
     CORS(app, resources={r"/api/*": {"origins": "*"}})
     #cache.init_app(app)
     app.app_context().push()

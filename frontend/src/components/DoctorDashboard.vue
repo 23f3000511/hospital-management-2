@@ -12,7 +12,7 @@
     <div class="container">
       <h1 style="margin: 30px 0;">Doctor Dashboard</h1>
 
-      <div class="card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+      <div class="card" style="background: white; color: black;">
         <h2>Today's Appointments: {{ todayAppointments.length }}</h2>
       </div>
 
