@@ -75,7 +75,7 @@ def book_appointment():
     if not doctor or not doctor.available:
         return make_response(jsonify({"message": "Doctor not available"}), 400)
     
-    # Check for conflicting appointments (prevent double booking)
+    # Check for conflicting appointments so that double booking can be avoided
     conflict = Appointment.query.filter_by(
         doctor_id=doctor_id,
         appointment_date=appointment_date,
