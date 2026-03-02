@@ -219,3 +219,39 @@ def update_patient_profile():
     except Exception as e:
         db.session.rollback()
         return make_response(jsonify({"message": f"Failed to update profile: {str(e)}"}), 500)
+    
+    
+# Export treatment history as CSV (async job)
+@bp_app.route('/patient/export-csv', methods=['POST'])
+@role_required('patient')
+def export_csv():
+    # Trigger async Celery task
+    task = export_treatment_csv.delay(current_user.id)
+    
+    return jsonify({
+        "message": "Export started. You will receive an email when it's ready.",
+        "task_id": task.id
+    })
+
+# Check CSV export status
+@bp_app.route('/patient/export-status/<task_id>', methods=['GET'])
+@role_required('patient')
+def check_export_status(task_id):
+    task_result = AsyncResult(task_id)
+    
+    if task_result.ready():
+        return jsonify({
+            "status": "completed",
+            "filename": task_result.result
+        })
+    else:
+        return jsonify({
+            "status": "processing"
+        })
+
+# Download CSV file
+@bp_app.route('/patient/download/<filename>', methods=['GET'])
+@role_required('patient')
+def download_csv(filename):
+    return send_from_directory('static', filename, as_attachment=True)
+
