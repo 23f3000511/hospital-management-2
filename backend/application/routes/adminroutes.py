@@ -4,9 +4,9 @@ from functools import wraps
 from datetime import datetime, date, time
 from application.models import *
 from application.database import db
-#from application.caching import cache
+from application.caching import cache
 from celery.result import AsyncResult
-#from .tasks import export_treatment_csv, daily_reminder, monthly_report
+from .tasks import export_treatment_csv, daily_reminder, monthly_report
 from werkzeug.security import check_password_hash, generate_password_hash
 from application.security import role_required
 import os
@@ -15,11 +15,9 @@ bp_app = Blueprint('admin', __name__, url_prefix='/api/admin')
 
 
 
-
-# Admin Dashboard
-@bp_app.route('/dashboard')
+@bp_app.route('/admin/dashboard')
 @role_required('admin')
-#@cache.cached(timeout=30, key_prefix='admin_dashboard')
+@cache.cached(timeout=30, key_prefix='admin_dashboard')
 def admin_dashboard():
     total_patients = User.query.filter_by(role='patient').count()
     total_doctors = Doctor.query.count()
@@ -30,13 +28,18 @@ def admin_dashboard():
     
     appointments_data = []
     for appt in recent_appointments:
-        patient = User.query.get(appt.patient_id)
+        # Get doctor information (always present)
         doctor = Doctor.query.get(appt.doctor_id)
         doctor_user = User.query.get(doctor.user_id)
         
+        # Get patient information (may be None for available slots)
+        patient = None
+        if appt.patient_id is not None:
+            patient = User.query.get(appt.patient_id)
+        
         appointments_data.append({
             'id': appt.id,
-            'patient_name': patient.full_name,
+            'patient_name': patient.full_name if patient else 'Not Booked',
             'doctor_name': doctor_user.full_name,
             'date': appt.appointment_date.strftime('%Y-%m-%d'),
             'time': appt.appointment_time.strftime('%H:%M'),
@@ -56,7 +59,7 @@ def admin_dashboard():
 # Get all departments
 @bp_app.route('/departments', methods=['GET'])
 @jwt_required()
-#@cache.cached(timeout=60, key_prefix='all_departments')
+@cache.cached(timeout=60, key_prefix='all_departments')
 def get_departments():
     departments = Department.query.all()
     dept_list = [{
@@ -67,7 +70,7 @@ def get_departments():
     return jsonify(dept_list)
 
 # Add department (Admin only)
-@bp_app.route('/departments', methods=['POST'])
+@bp_app.route('/admin/departments', methods=['POST'])
 @role_required('admin')
 def add_department():
     cache.delete('all_departments')
@@ -89,7 +92,7 @@ def add_department():
     return make_response(jsonify({"message": "Department created successfully", "id": new_dept.id}), 201)
 
 # Delete department (Admin only)    
-@bp_app.route('/departments/<int:dept_id>', methods=['DELETE'])   
+@bp_app.route('/admin/departments/<int:dept_id>', methods=['DELETE'])   
 @role_required('admin')
 def delete_department(dept_id):
     cache.delete('all_departments')
@@ -111,7 +114,7 @@ def delete_department(dept_id):
 # Get all doctors
 @bp_app.route('/doctors', methods=['GET'])
 @jwt_required()
-#@cache.cached(timeout=30, key_prefix='all_doctors')
+@cache.cached(timeout=30, key_prefix='all_doctors')
 def get_doctors():
     doctors = Doctor.query.filter_by(available=True).all()
     doctor_list = []
@@ -166,7 +169,8 @@ def search_doctors():
     return jsonify(results)
 
 # Add doctor (Admin only)
-@bp_app.route('/doctors', methods=['POST'])
+@bp_app.route('/admin/doctors', methods=['POST'])
+@jwt_required()
 @role_required('admin')
 def add_doctor():
     cache.delete('all_doctors')
@@ -209,7 +213,8 @@ def add_doctor():
     return make_response(jsonify({"message": "Doctor added successfully", "id": new_doctor.id}), 201)
 
 # Edit doctor (Admin only)
-@bp_app.route('/doctors/<int:doctor_id>', methods=['PUT'])
+@bp_app.route('/admin/doctors/<int:doctor_id>', methods=['PUT'])
+@jwt_required()
 @role_required('admin')
 def edit_doctor(doctor_id):
     cache.delete('all_doctors')
@@ -252,7 +257,8 @@ def edit_doctor(doctor_id):
     return jsonify({"message": "Doctor updated successfully"})
 
 # Delete doctor (Admin only) - CASCADE DELETE
-@bp_app.route('/doctors/<int:doctor_id>', methods=['DELETE'])
+@bp_app.route('/admin/doctors/<int:doctor_id>', methods=['DELETE'])
+@jwt_required()
 @role_required('admin')
 def delete_doctor(doctor_id):
     cache.delete('all_doctors')
@@ -303,8 +309,9 @@ def delete_doctor(doctor_id):
 
 # Delete/Deactivate patient (Admin only)
 # Delete patient (Admin only) - CASCADE DELETE
-@bp_app.route('/patients/<int:patient_id>', methods=['DELETE'])
+@bp_app.route('/admin/patients/<int:patient_id>', methods=['DELETE'])
 @role_required('admin')
+@jwt_required()
 def delete_patient(patient_id):
     cache.delete('all_patients')
     patient = User.query.get(patient_id)
@@ -341,9 +348,9 @@ def delete_patient(patient_id):
         return make_response(jsonify({"message": f"Failed to delete patient: {str(e)}"}), 500)
 
 # Get all patients (Admin only)
-@bp_app.route('/patients', methods=['GET'])
+@bp_app.route('/admin/patients', methods=['GET'])
 @role_required('admin')
-#@cache.cached(timeout=30, key_prefix='all_patients')
+@cache.cached(timeout=30, key_prefix='all_patients')
 def get_patients():
     patients = User.query.filter_by(role='patient').all()
     patient_list = [{
@@ -358,7 +365,7 @@ def get_patients():
     return jsonify(patient_list)
 
 # Search patients (Admin only)
-@bp_app.route('/patients/search', methods=['GET'])
+@bp_app.route('/admin/patients/search', methods=['GET'])
 @role_required('admin')
 def search_patients():
     query = request.args.get('query', '').lower()
@@ -382,7 +389,7 @@ def search_patients():
     return jsonify(results)
 
 # Edit patient details (Admin only)
-@bp_app.route('/patients/<int:patient_id>', methods=['PUT'])
+@bp_app.route('/admin/patients/<int:patient_id>', methods=['PUT'])
 @role_required('admin')
 def edit_patient(patient_id):
     cache.delete('all_patients')
@@ -427,33 +434,39 @@ def edit_patient(patient_id):
     return jsonify({"message": "Patient updated successfully"})
 
 # Get all appointments (Admin only)
-@bp_app.route('/appointments', methods=['GET'])
+@bp_app.route('/admin/appointments', methods=['GET'])
 @role_required('admin')
 def get_all_appointments():
     appointments = Appointment.query.order_by(Appointment.appointment_date.desc()).all()
     
     appt_list = []
     for appt in appointments:
-        patient = User.query.get(appt.patient_id)
+        # Get doctor information (always present)
         doctor = Doctor.query.get(appt.doctor_id)
         doctor_user = User.query.get(doctor.user_id)
         
+        # Get patient information (may be None for available slots)
+        patient = None
+        if appt.patient_id is not None:
+            patient = User.query.get(appt.patient_id)
+        
+        # Build response with safe handling of None patient
         appt_list.append({
             'id': appt.id,
-            'patient_id': patient.id,
-            'patient_name': patient.full_name,
+            'patient_id': patient.id if patient else None,
+            'patient_name': patient.full_name if patient else 'Not Booked',
             'doctor_id': doctor.id,
             'doctor_name': doctor_user.full_name,
             'date': appt.appointment_date.strftime('%Y-%m-%d'),
             'time': appt.appointment_time.strftime('%H:%M'),
             'status': appt.status,
-            'reason': appt.reason
+            'reason': appt.reason if appt.reason else 'N/A'
         })
     
     return jsonify(appt_list)
 
 # Update appointment status (Admin only)
-@bp_app.route('/appointments/<int:appointment_id>/status', methods=['PUT'])
+@bp_app.route('/admin/appointments/<int:appointment_id>/status', methods=['PUT'])
 @role_required('admin')
 def update_appointment_status(appointment_id):
     appointment = Appointment.query.get(appointment_id)

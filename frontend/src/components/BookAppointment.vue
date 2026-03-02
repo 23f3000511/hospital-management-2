@@ -48,7 +48,7 @@
         </div>
       </div>
 
-      <!-- Booking Modal -->
+      <!-- Booking the appointement -->
       <div v-if="showBookingModal" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
         <div class="card" style="max-width: 500px; width: 90%;">
           <h3>Book Appointment</h3>
@@ -57,22 +57,16 @@
           
           <form @submit.prevent="submitBooking">
             <div class="form-group">
-              <label>Appointment Date</label>
-              <input type="date" v-model="bookingData.appointment_date" required :min="minDate" />
-            </div>
-            
-            <div class="form-group">
-              <label>Appointment Time</label>
-              <select v-model="bookingData.appointment_time" required>
-                <option value="">Select Time</option>
-                <option value="09:00">09:00 AM</option>
-                <option value="10:00">10:00 AM</option>
-                <option value="11:00">11:00 AM</option>
-                <option value="12:00">12:00 PM</option>
-                <option value="14:00">02:00 PM</option>
-                <option value="15:00">03:00 PM</option>
-                <option value="16:00">04:00 PM</option>
-                <option value="17:00">05:00 PM</option>
+              <label>Select Available Slot</label>
+              <div v-if="loadingSlots" style="padding: 10px; color: #666;">Loading available slots...</div>
+              <div v-else-if="availableSlots.length === 0" style="padding: 10px; color: #dc3545; background: #ffe6e6; border-radius: 5px;">
+                No available slots for this doctor. Please select another doctor.
+              </div>
+              <select v-else v-model="bookingData.slot_id" required>
+                <option value="">-- Select a time slot --</option>
+                <option v-for="slot in availableSlots" :key="slot.id" :value="slot.id">
+                  {{ slot.display }}
+                </option>
               </select>
             </div>
             
@@ -82,8 +76,8 @@
             </div>
             
             <div style="display: flex; gap: 10px;">
-              <button type="submit" class="btn btn-success">Confirm Booking</button>
-              <button type="button" @click="showBookingModal = false" class="btn btn-danger">Cancel</button>
+              <button type="submit" class="btn btn-success" :disabled="availableSlots.length === 0">Confirm Booking</button>
+              <button type="button" @click="closeBookingModal" class="btn btn-danger">Cancel</button>
             </div>
           </form>
         </div>
@@ -105,9 +99,10 @@ export default {
       searchQuery: '',
       showBookingModal: false,
       selectedDoctor: null,
+      availableSlots: [],
+      loadingSlots: false,
       bookingData: {
-        appointment_date: '',
-        appointment_time: '',
+        slot_id: '',
         reason: ''
       },
       message: '',
@@ -118,10 +113,6 @@ export default {
   computed: {
     displayDoctors() {
       return this.searchQuery ? this.searchResults : this.doctors;
-    },
-    minDate() {
-      const today = new Date();
-      return today.toISOString().split('T')[0];
     }
   },
   mounted() {
@@ -160,19 +151,33 @@ export default {
     selectDoctor(doctor) {
       this.selectedDoctor = doctor;
       this.bookingData = {
-        appointment_date: '',
-        appointment_time: '',
+        slot_id: '',
         reason: ''
       };
       this.showBookingModal = true;
+      this.fetchAvailableSlots(doctor.id);
+    },
+    async fetchAvailableSlots(doctorId) {
+      try {
+        this.loadingSlots = true;
+        const token = localStorage.getItem('token');
+        const response = await axios.get(`/api/doctors/${doctorId}/available-slots`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        this.availableSlots = response.data;
+        this.loadingSlots = false;
+      } catch (error) {
+        console.error('Error fetching available slots:', error);
+        this.availableSlots = [];
+        this.loadingSlots = false;
+      }
     },
     async submitBooking() {
       try {
         const token = localStorage.getItem('token');
         await axios.post('/api/patient/appointments', {
-          doctor_id: this.selectedDoctor.id,
-          appointment_date: this.bookingData.appointment_date,
-          appointment_time: this.bookingData.appointment_time,
+          slot_id: this.bookingData.slot_id,
           reason: this.bookingData.reason
         }, {
           headers: { Authorization: `Bearer ${token}` }
@@ -191,6 +196,10 @@ export default {
         this.messageClass = 'alert alert-danger';
         this.showBookingModal = false;
       }
+    },
+    closeBookingModal() {
+      this.showBookingModal = false;
+      this.availableSlots = [];
     },
     logout() {
       localStorage.clear();

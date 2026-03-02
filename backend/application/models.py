@@ -44,11 +44,11 @@ class Doctor(db.Model):
 class Appointment(db.Model):
     __tablename__ = 'appointment'
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    patient_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    patient_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)  
     doctor_id = db.Column(db.Integer, db.ForeignKey('doctor.id'), nullable=False)
     appointment_date = db.Column(db.Date, nullable=False)
     appointment_time = db.Column(db.Time, nullable=False)
-    status = db.Column(db.String(20), default='Booked')  # status: 'Booked', 'Completed', 'Cancelled'
+    status = db.Column(db.String(20), default='Available')  #'Available', 'Booked', 'Completed', 'Cancelled'
     reason = db.Column(db.String(500))
     created_at = db.Column(db.DateTime, default=datetime.now)
     

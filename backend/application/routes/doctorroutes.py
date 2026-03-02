@@ -11,7 +11,6 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from application.security import role_required
 import os
 
-bp_app = Blueprint('doctor', __name__, url_prefix='/api/doctor')
 @bp_app.route('/doctor/dashboard')
 @role_required('doctor')
 def doctor_dashboard():
@@ -37,26 +36,32 @@ def doctor_dashboard():
     
     today_list = []
     for appt in today_appointments:
+        # These are filtered by status='Booked', so patient should exist
+        # But we add safety check for consistency
         patient = User.query.get(appt.patient_id)
-        today_list.append({
-            'id': appt.id,
-            'patient_name': patient.full_name,
-            'patient_phone': patient.phone,
-            'time': appt.appointment_time.strftime('%H:%M'),
-            'status': appt.status,
-            'reason': appt.reason
-        })
+        if patient:  # Safety check
+            today_list.append({
+                'id': appt.id,
+                'patient_name': patient.full_name,
+                'patient_phone': patient.phone,
+                'time': appt.appointment_time.strftime('%H:%M'),
+                'status': appt.status,
+                'reason': appt.reason
+            })
     
     upcoming_list = []
     for appt in upcoming_appointments:
+        # These are filtered by status='Booked', so patient should exist
+        # But we add safety check for consistency
         patient = User.query.get(appt.patient_id)
-        upcoming_list.append({
-            'id': appt.id,
-            'patient_name': patient.full_name,
-            'date': appt.appointment_date.strftime('%Y-%m-%d'),
-            'time': appt.appointment_time.strftime('%H:%M'),
-            'reason': appt.reason
-        })
+        if patient:  # Safety check
+            upcoming_list.append({
+                'id': appt.id,
+                'patient_name': patient.full_name,
+                'date': appt.appointment_date.strftime('%Y-%m-%d'),
+                'time': appt.appointment_time.strftime('%H:%M'),
+                'reason': appt.reason
+            })
     
     return jsonify({
         'today_appointments': today_list,
@@ -84,16 +89,20 @@ def get_doctor_appointments():
     
     appt_list = []
     for appt in appointments:
-        patient = User.query.get(appt.patient_id)
+        # Get patient information (may be None for available slots)
+        patient = None
+        if appt.patient_id is not None:
+            patient = User.query.get(appt.patient_id)
+        
         appt_list.append({
             'id': appt.id,
-            'patient_id': patient.id,
-            'patient_name': patient.full_name,
-            'patient_phone': patient.phone,
+            'patient_id': patient.id if patient else None,
+            'patient_name': patient.full_name if patient else 'Not Booked',
+            'patient_phone': patient.phone if patient else 'N/A',
             'date': appt.appointment_date.strftime('%Y-%m-%d'),
             'time': appt.appointment_time.strftime('%H:%M'),
             'status': appt.status,
-            'reason': appt.reason
+            'reason': appt.reason if appt.reason else 'N/A'
         })
     
     return jsonify(appt_list)
@@ -220,76 +229,112 @@ def view_patient_history_doctor(patient_id):
         'history': history
     })
 
-# Set doctor availability for next 7 days
-@bp_app.route('/doctor/availability', methods=['POST'])
+# Doctor creates a new appointment slot
+@bp_app.route('/doctor/appointment-slots', methods=['POST'])
 @role_required('doctor')
-def set_doctor_availability():
+def create_appointment_slot():
     doctor = Doctor.query.filter_by(user_id=current_user.id).first()
     
     if not doctor:
         return make_response(jsonify({"message": "Doctor profile not found"}), 404)
     
     data = request.json
-    availability_slots = data.get('slots', [])
+    appointment_date = data.get('appointment_date')
+    appointment_time = data.get('appointment_time')
     
-    if not availability_slots:
-        return make_response(jsonify({"message": "No availability slots provided"}), 400)
+    if not appointment_date or not appointment_time:
+        return make_response(jsonify({"message": "Date and time are required"}), 400)
     
-    # Clear existing future availability
-    from datetime import date, timedelta
-    today = date.today()
-    next_7_days = today + timedelta(days=7)
-    
-    DoctorAvailability.query.filter(
-        DoctorAvailability.doctor_id == doctor.id,
-        DoctorAvailability.date >= today,
-        DoctorAvailability.date <= next_7_days
-    ).delete()
-    
-    # Add new availability slots
+    # Parse date and time
     from datetime import datetime as dt
-    for slot in availability_slots:
-        date_obj = dt.strptime(slot['date'], '%Y-%m-%d').date()
-        start_time = dt.strptime(slot['start_time'], '%H:%M').time()
-        end_time = dt.strptime(slot['end_time'], '%H:%M').time()
-        
-        new_slot = DoctorAvailability(
-            doctor_id=doctor.id,
-            date=date_obj,
-            start_time=start_time,
-            end_time=end_time,
-            is_available=True
-        )
-        db.session.add(new_slot)
+    try:
+        date_obj = dt.strptime(appointment_date, '%Y-%m-%d').date()
+        time_obj = dt.strptime(appointment_time, '%H:%M').time()
+    except ValueError:
+        return make_response(jsonify({"message": "Invalid date or time format"}), 400)
     
+    # Check if slot already exists for this doctor at this date and time
+    existing_slot = Appointment.query.filter_by(
+        doctor_id=doctor.id,
+        appointment_date=date_obj,
+        appointment_time=time_obj
+    ).first()
+    
+    if existing_slot:
+        return make_response(jsonify({"message": "You already have a slot at this date and time"}), 409)
+    
+    # Create new appointment slot with status='Available'
+    new_slot = Appointment(
+        doctor_id=doctor.id,
+        appointment_date=date_obj,
+        appointment_time=time_obj,
+        status='Available',
+        patient_id=None
+    )
+    
+    db.session.add(new_slot)
     db.session.commit()
-    return jsonify({"message": "Availability set successfully"})
+    
+    return make_response(jsonify({
+        "message": "Appointment slot created successfully",
+        "slot_id": new_slot.id
+    }), 201)
 
-# Get doctor availability
-@bp_app.route('/doctor/availability', methods=['GET'])
+# Get available slots for a specific doctor (used by patients)
+@bp_app.route('/doctors/<int:doctor_id>/available-slots', methods=['GET'])
+@jwt_required()
+def get_available_slots(doctor_id):
+    # Get all available appointment slots for this doctor
+    from datetime import date as dt_date
+    today = dt_date.today()
+    
+    available_slots = Appointment.query.filter_by(
+        doctor_id=doctor_id,
+        status='Available'
+    ).filter(
+        Appointment.appointment_date >= today
+    ).order_by(
+        Appointment.appointment_date, 
+        Appointment.appointment_time
+    ).all()
+    
+    slots_data = [{
+        'id': slot.id,
+        'date': slot.appointment_date.strftime('%Y-%m-%d'),
+        'time': slot.appointment_time.strftime('%H:%M'),
+        'display': f"{slot.appointment_date.strftime('%b %d, %Y')} at {slot.appointment_time.strftime('%I:%M %p')}"
+    } for slot in available_slots]
+    
+    return jsonify(slots_data)
+
+# Get doctor's own appointment slots (both available and booked)
+@bp_app.route('/doctor/appointment-slots', methods=['GET'])
 @role_required('doctor')
-def get_doctor_availability():
+def get_doctor_appointment_slots():
     doctor = Doctor.query.filter_by(user_id=current_user.id).first()
     
     if not doctor:
         return make_response(jsonify({"message": "Doctor profile not found"}), 404)
     
-    from datetime import date, timedelta
-    today = date.today()
-    next_7_days = today + timedelta(days=7)
+    from datetime import date as dt_date
+    today = dt_date.today()
     
-    slots = DoctorAvailability.query.filter(
-        DoctorAvailability.doctor_id == doctor.id,
-        DoctorAvailability.date >= today,
-        DoctorAvailability.date <= next_7_days
-    ).order_by(DoctorAvailability.date, DoctorAvailability.start_time).all()
+    # Get all appointment slots (available and booked)
+    slots = Appointment.query.filter_by(
+        doctor_id=doctor.id
+    ).filter(
+        Appointment.appointment_date >= today
+    ).order_by(
+        Appointment.appointment_date, 
+        Appointment.appointment_time
+    ).all()
     
-    availability_data = [{
+    slots_data = [{
         'id': slot.id,
-        'date': slot.date.strftime('%Y-%m-%d'),
-        'start_time': slot.start_time.strftime('%H:%M'),
-        'end_time': slot.end_time.strftime('%H:%M'),
-        'is_available': slot.is_available
+        'date': slot.appointment_date.strftime('%Y-%m-%d'),
+        'time': slot.appointment_time.strftime('%H:%M'),
+        'status': slot.status,
+        'patient_name': User.query.get(slot.patient_id).full_name if slot.patient_id else None
     } for slot in slots]
     
-    return jsonify(availability_data)
+    return jsonify(slots_data)

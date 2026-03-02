@@ -17,7 +17,7 @@ bp_app = Blueprint('patient', __name__, url_prefix='/api/patient')
 @bp_app.route('/patient/dashboard')
 @role_required('patient')
 def patient_dashboard():
-    # upcoming appointments
+    # Get upcoming appointments
     today = date.today()
     upcoming = Appointment.query.filter(
         Appointment.patient_id == current_user.id,
@@ -25,7 +25,7 @@ def patient_dashboard():
         Appointment.status == 'Booked'
     ).order_by(Appointment.appointment_date, Appointment.appointment_time).all()
     
-    # recent appointments
+    # Get recent appointments
     recent = Appointment.query.filter_by(
         patient_id=current_user.id
     ).order_by(Appointment.appointment_date.desc()).limit(5).all()
@@ -60,50 +60,38 @@ def patient_dashboard():
         'recent_appointments': recent_list
     })
 
-# book appointment
+
 @bp_app.route('/patient/appointments', methods=['POST'])
 @role_required('patient')
 def book_appointment():
     data = request.json
-    doctor_id = data.get('doctor_id')
-    appointment_date = datetime.strptime(data.get('appointment_date'), '%Y-%m-%d').date()
-    appointment_time = datetime.strptime(data.get('appointment_time'), '%H:%M').time()
+    slot_id = data.get('slot_id')
     reason = data.get('reason', '')
     
-    # Check if doctor is available
-    doctor = Doctor.query.get(doctor_id)
-    if not doctor or not doctor.available:
-        return make_response(jsonify({"message": "Doctor not available"}), 400)
+    if not slot_id:
+        return make_response(jsonify({"message": "Slot ID is required"}), 400)
     
-    # Check for conflicting appointments so that double booking can be avoided
-    conflict = Appointment.query.filter_by(
-        doctor_id=doctor_id,
-        appointment_date=appointment_date,
-        appointment_time=appointment_time,
-        status='Booked'
-    ).first()
+    # Get the appointment slot
+    appointment_slot = Appointment.query.get(slot_id)
     
-    if conflict:
-        return make_response(jsonify({"message": "This time slot is already booked. Please choose another time."}), 409)
+    if not appointment_slot:
+        return make_response(jsonify({"message": "Appointment slot not found"}), 404)
     
-    # Create new appointment
-    new_appointment = Appointment(
-        patient_id=current_user.id,
-        doctor_id=doctor_id,
-        appointment_date=appointment_date,
-        appointment_time=appointment_time,
-        reason=reason,
-        status='Booked'
-    )
+    # Check if slot is available
+    if appointment_slot.status != 'Available':
+        return make_response(jsonify({"message": "This slot is no longer available"}), 409)
     
-    db.session.add(new_appointment)
+    # Book the slot
+    appointment_slot.patient_id = current_user.id
+    appointment_slot.status = 'Booked'
+    appointment_slot.reason = reason
+    
     db.session.commit()
     
     return make_response(jsonify({
         "message": "Appointment booked successfully",
-        "appointment_id": new_appointment.id
-    }), 201)
-
+        "appointment_id": appointment_slot.id
+    }), 200)
 # Get patient's appointments
 @bp_app.route('/patient/appointments', methods=['GET'])
 @role_required('patient')

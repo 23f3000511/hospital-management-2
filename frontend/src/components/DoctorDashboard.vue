@@ -17,41 +17,54 @@
       </div>
 
       <div class="card">
-        <h3>Set My Availability (Next 7 Days)</h3>
+        <h3>Create New Appointment Slot</h3>
         <div v-if="message" :class="messageClass" style="margin-bottom: 15px;">{{ message }}</div>
         
         <p style="margin-bottom: 15px; color: #666;">
-          Configure your available time slots for the next 7 days. Patients can only book appointments during these times.
+          Create appointment slots one at a time. Patients can only book from slots you create.
         </p>
         
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; margin-bottom: 20px;">
-          <div v-for="(day, index) in next7Days" :key="index" 
-               style="border: 1px solid #ddd; padding: 15px; border-radius: 5px;">
-            <h4 style="margin-bottom: 10px;">{{ day.label }}</h4>
-            <p style="font-size: 13px; color: #666; margin-bottom: 10px;">{{ day.date }}</p>
-            
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label style="display: flex; align-items: center; gap: 5px;">
-                <input type="checkbox" v-model="day.enabled" />
-                <span>Available this day</span>
-              </label>
-            </div>
-            
-            <div v-if="day.enabled">
-              <div class="form-group">
-                <label>Start Time</label>
-                <input type="time" v-model="day.start_time" />
-              </div>
-              <div class="form-group">
-                <label>End Time</label>
-                <input type="time" v-model="day.end_time" />
-              </div>
-            </div>
+        <form @submit.prevent="createAppointmentSlot" style="max-width: 500px;">
+          <div class="form-group">
+            <label>Appointment Date</label>
+            <input type="date" v-model="newSlot.date" required :min="minDate" />
           </div>
+          
+          <div class="form-group">
+            <label>Appointment Time</label>
+            <input type="time" v-model="newSlot.time" required />
+          </div>
+          
+          <button type="submit" class="btn btn-primary">Create Slot</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>My Available Slots</h3>
+        <div v-if="loadingSlots" class="loading">Loading...</div>
+        <div v-else-if="mySlots.length === 0" style="text-align: center; padding: 20px; color: #666;">
+          <p>No appointment slots created yet</p>
         </div>
-        
-        <button @click="saveAvailability" class="btn btn-primary">Save Availability</button>
-        <button @click="loadAvailability" class="btn" style="margin-left: 10px; background: #6c757d;">Load Current</button>
+        <table v-else>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Status</th>
+              <th>Patient</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="slot in mySlots" :key="slot.id">
+              <td>{{ slot.date }}</td>
+              <td>{{ slot.time }}</td>
+              <td>
+                <span :class="getStatusBadge(slot.status)">{{ slot.status }}</span>
+              </td>
+              <td>{{ slot.patient_name || 'N/A' }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <div class="card">
@@ -168,88 +181,68 @@ export default {
         next_visit_date: ''
       },
       loading: true,
+      loadingSlots: false,
       message: '',
       messageClass: '',
-      next7Days: []
+      newSlot: {
+        date: '',
+        time: ''
+      },
+      mySlots: []
+    }
+  },
+  computed: {
+    minDate() {
+      const today = new Date();
+      return today.toISOString().split('T')[0];
     }
   },
   mounted() {
     this.fetchDashboardData();
-    this.initializeNext7Days();
-    this.loadAvailability();
+    this.fetchMySlots();
   },
   methods: {
-    initializeNext7Days() {
-      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      this.next7Days = [];
-      
-      for (let i = 0; i < 7; i++) {
-        const date = new Date();
-        date.setDate(date.getDate() + i);
-        
-        this.next7Days.push({
-          date: date.toISOString().split('T')[0],
-          label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : days[date.getDay()],
-          enabled: false,
-          start_time: '09:00',
-          end_time: '17:00'
-        });
-      }
-    },
-    async loadAvailability() {
+    async createAppointmentSlot() {
       try {
         const token = localStorage.getItem('token');
-        const response = await axios.get('/api/doctor/availability', {
+        
+        await axios.post('/api/doctor/appointment-slots', {
+          appointment_date: this.newSlot.date,
+          appointment_time: this.newSlot.time
+        }, {
           headers: { Authorization: `Bearer ${token}` }
         });
         
-        const slots = response.data;
-        
-        // Map slots to next7Days
-        this.next7Days.forEach(day => {
-          const daySlot = slots.find(slot => slot.date === day.date);
-          if (daySlot) {
-            day.enabled = true;
-            day.start_time = daySlot.start_time;
-            day.end_time = daySlot.end_time;
-          }
-        });
-      } catch (error) {
-        console.error('Error loading availability:', error);
-      }
-    },
-    async saveAvailability() {
-      try {
-        const token = localStorage.getItem('token');
-        
-        // Filter enabled days and prepare slots
-        const slots = this.next7Days
-          .filter(day => day.enabled)
-          .map(day => ({
-            date: day.date,
-            start_time: day.start_time,
-            end_time: day.end_time
-          }));
-        
-        if (slots.length === 0) {
-          this.message = 'Please enable at least one day';
-          this.messageClass = 'alert alert-danger';
-          setTimeout(() => { this.message = ''; }, 3000);
-          return;
-        }
-        
-        await axios.post('/api/doctor/availability', 
-          { slots },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        
-        this.message = 'Availability saved successfully!';
+        this.message = 'Appointment slot created successfully!';
         this.messageClass = 'alert alert-success';
+        
+        // Reset form
+        this.newSlot.date = '';
+        this.newSlot.time = '';
+        
+        // Refresh slots list
+        this.fetchMySlots();
+        
         setTimeout(() => { this.message = ''; }, 3000);
       } catch (error) {
-        this.message = error.response?.data?.message || 'Failed to save availability';
+        this.message = error.response?.data?.message || 'Failed to create slot';
         this.messageClass = 'alert alert-danger';
         setTimeout(() => { this.message = ''; }, 3000);
+      }
+    },
+    async fetchMySlots() {
+      try {
+        this.loadingSlots = true;
+        const token = localStorage.getItem('token');
+        const response = await axios.get('/api/doctor/appointment-slots', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        this.mySlots = response.data;
+        this.loadingSlots = false;
+      } catch (error) {
+        console.error('Error fetching slots:', error);
+        this.loadingSlots = false;
       }
     },
     async fetchDashboardData() {
