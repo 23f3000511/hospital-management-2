@@ -6,9 +6,9 @@ from application.database import db
 from application.security import jwt
 from flask_cors import CORS
 import os
-#from application.celery_init import celery_init_app
+from application.celery_init import celery_init_app
 from celery.schedules import crontab
-#from application.caching import cache
+from application.caching import cache
 from werkzeug.security import generate_password_hash
 from application.routes.auth import bp_app as auth_bp
 from application.routes.adminroutes import bp_app as admin_bp
@@ -37,12 +37,12 @@ def create_app():
     app.register_blueprint(doctor_bp)
     app.register_blueprint(patient_bp)
     CORS(app, resources={r"/api/*": {"origins": "*"}})
-    #cache.init_app(app)
+    cache.init_app(app)
     app.app_context().push()
     return app
 
 app = create_app()
-#celery = celery_init_app(app)
+celery = celery_init_app(app)
 
 with app.app_context():
     db.create_all()
