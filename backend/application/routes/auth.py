@@ -11,8 +11,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from application.security import role_required
 import os
 
-
 bp_app = Blueprint('auth', __name__, url_prefix='/api')
+
 @bp_app.route("/")
 def home():
     return jsonify({"message": "Welcome to Hospital Management System API!"})

@@ -12,10 +12,11 @@ from application.security import role_required
 import os
 
 
-bp_app = Blueprint('doctor', __name__, url_prefix='/api/doctor')
+bp_app = Blueprint('doctor', __name__, url_prefix='/api/')
+
 @bp_app.route('/doctor/dashboard')
 @role_required('doctor')
-@cache.cached(timeout=30, key_prefix='admin_dashboard')
+@cache.cached(timeout=30, key_prefix='doctor_dashboard')
 def doctor_dashboard():
     # Get doctor profile
     doctor = Doctor.query.filter_by(user_id=current_user.id).first()
@@ -54,8 +55,6 @@ def doctor_dashboard():
     
     upcoming_list = []
     for appt in upcoming_appointments:
-        # These are filtered by status='Booked', so patient should exist
-        # But we add safety check for consistency
         patient = User.query.get(appt.patient_id)
         if patient:  # Safety check
             upcoming_list.append({
@@ -75,6 +74,7 @@ def doctor_dashboard():
 # Get doctor's appointments
 @bp_app.route('/doctor/appointments', methods=['GET'])
 @role_required('doctor')
+@cache.cached(timeout=30, key_prefix='doctor_appointments') 
 def get_doctor_appointments():
     doctor = Doctor.query.filter_by(user_id=current_user.id).first()
     

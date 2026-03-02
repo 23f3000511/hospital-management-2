@@ -113,21 +113,24 @@
               <div v-else class="table-responsive">
                 <table class="table table-hover">
           <thead class="table-light">
-            <tr>
+             <tr>
               <th>ID</th>
               <th>Patient</th>
               <th>Doctor</th>
-              <th>Date & Time</th>
-              <th>Status</th>
+              <th>Date</th>
+              <th>Time</th>
               <th>Reason</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="appt in recentAppointments" :key="appt.id">
+              <td>{{ appt.id }}</td>
               <td>{{ appt.patient_name }}</td>
               <td>{{ appt.doctor_name }}</td>
               <td>{{ appt.date }}</td>
               <td>{{ appt.time }}</td>
+              <td>{{ appt.reason || 'N/A' }}</td>
               <td>
                 <span :class="getStatusBadge(appt.status)">{{ appt.status }}</span>
               </td>

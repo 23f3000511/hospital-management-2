@@ -11,11 +11,11 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from application.security import role_required
 import os
 
-bp_app = Blueprint('patient', __name__, url_prefix='/api/patient')
+bp_app = Blueprint('patient', __name__, url_prefix='/api/')
 
-
-@bp_app.route('/patient/dashboard')
+bp_app.route('/patient/dashboard')
 @role_required('patient')
+@jwt_required()
 @cache.cached(timeout=30, key_prefix='patient_dashboard')
 def patient_dashboard():
     # Get upcoming appointments
@@ -61,7 +61,6 @@ def patient_dashboard():
         'recent_appointments': recent_list
     })
 
-
 @bp_app.route('/patient/appointments', methods=['POST'])
 @role_required('patient')
 def book_appointment():
@@ -93,6 +92,7 @@ def book_appointment():
         "message": "Appointment booked successfully",
         "appointment_id": appointment_slot.id
     }), 200)
+
 # Get patient's appointments
 @bp_app.route('/patient/appointments', methods=['GET'])
 @role_required('patient')
@@ -219,8 +219,7 @@ def update_patient_profile():
     except Exception as e:
         db.session.rollback()
         return make_response(jsonify({"message": f"Failed to update profile: {str(e)}"}), 500)
-    
-    
+
 # Export treatment history as CSV (async job)
 @bp_app.route('/patient/export-csv', methods=['POST'])
 @role_required('patient')
@@ -254,4 +253,3 @@ def check_export_status(task_id):
 @role_required('patient')
 def download_csv(filename):
     return send_from_directory('static', filename, as_attachment=True)
-

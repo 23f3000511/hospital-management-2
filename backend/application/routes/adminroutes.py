@@ -11,8 +11,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from application.security import role_required
 import os
 
-bp_app = Blueprint('admin', __name__, url_prefix='/api/admin')
-
+bp_app = Blueprint('admin', __name__, url_prefix='/api/')
 
 
 @bp_app.route('/admin/dashboard')
@@ -39,11 +38,14 @@ def admin_dashboard():
         
         appointments_data.append({
             'id': appt.id,
+            'patient_id': patient.id if patient else None,
             'patient_name': patient.full_name if patient else 'Not Booked',
+            'doctor_id': doctor.id,
             'doctor_name': doctor_user.full_name,
             'date': appt.appointment_date.strftime('%Y-%m-%d'),
             'time': appt.appointment_time.strftime('%H:%M'),
-            'status': appt.status
+            'status': appt.status,
+            'reason': appt.reason if appt.reason else 'N/A'
         })
     
     return jsonify({
@@ -57,7 +59,7 @@ def admin_dashboard():
     })
 
 # Get all departments
-@bp_app.route('/departments', methods=['GET'])
+@bp_app.route('/admin/departments', methods=['GET'])
 @jwt_required()
 @cache.cached(timeout=60, key_prefix='all_departments')
 def get_departments():
@@ -112,7 +114,7 @@ def delete_department(dept_id):
     return jsonify({"message": "Department deleted successfully"})          
 
 # Get all doctors
-@bp_app.route('/doctors', methods=['GET'])
+@bp_app.route('/admin/doctors', methods=['GET'])
 @jwt_required()
 @cache.cached(timeout=30, key_prefix='all_doctors')
 def get_doctors():
@@ -138,7 +140,8 @@ def get_doctors():
     return jsonify(doctor_list)
 
 # Search doctors by name or specialization
-@bp_app.route('/doctors/search', methods=['GET'])
+@bp_app.route('/admin/doctors/search', methods=['GET'])
+@role_required('admin')
 @jwt_required()
 def search_doctors():
     query = request.args.get('query', '').lower()

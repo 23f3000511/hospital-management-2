@@ -83,7 +83,7 @@ export default {
     async fetchDepartments() {
       try {
         const token = localStorage.getItem('token');
-        const response = await axios.get('/api/departments', {
+        const response = await axios.get('/api/admin/departments', {
           headers: { Authorization: `Bearer ${token}` }
         });
         this.departments = response.data;

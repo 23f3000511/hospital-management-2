@@ -208,7 +208,7 @@ export default {
     async fetchDoctors() {
       try {
         const token = localStorage.getItem('token');
-        const response = await axios.get(`/api/doctors?_=${Date.now()}`, {
+        const response = await axios.get(`/api/admin/doctors?_=${Date.now()}`, {
           headers: { 
             Authorization: `Bearer ${token}`,
             'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -223,7 +223,7 @@ export default {
     async fetchDepartments() {
       try {
         const token = localStorage.getItem('token');
-        const response = await axios.get('/api/departments', {
+        const response = await axios.get('/api/admin/departments', {
           headers: { Authorization: `Bearer ${token}` }
         });
         this.departments = response.data;
@@ -239,7 +239,7 @@ export default {
 
       try {
         const token = localStorage.getItem('token');
-        const response = await axios.get(`/api/doctors/search?query=${this.searchQuery}`, {
+        const response = await axios.get(`/api/admin/doctors/search?query=${this.searchQuery}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         this.searchResults = response.data;
