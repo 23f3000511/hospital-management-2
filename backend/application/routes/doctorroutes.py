@@ -13,6 +13,7 @@ import os
 
 @bp_app.route('/doctor/dashboard')
 @role_required('doctor')
+@cache.cached(timeout=30, key_prefix='admin_dashboard')
 def doctor_dashboard():
     # Get doctor profile
     doctor = Doctor.query.filter_by(user_id=current_user.id).first()
