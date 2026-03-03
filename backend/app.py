@@ -67,7 +67,26 @@ with app.app_context():
             print("Admin user already exists")
     
     
+from application.routes import *
+from application.tasks import daily_reminder, monthly_report
 
+@celery.on_after_finalize.connect
+def setup_periodic_tasks(sender, **kwargs):
+    # Should run daily at 8:00 AM
+   
+    sender.add_periodic_task(
+        crontab(hour=8, minute=0),  # Testing: every 1 minute
+        daily_reminder.s(),
+        name='daily-appointment-reminders'
+    )
+
+    # Should run on 1st day of every month at 9:00 AM
+    
+    sender.add_periodic_task(
+        crontab(day_of_month=1, hour=9, minute=0),  # Testing: every 3 minutes
+        monthly_report.s(),
+        name='monthly-activity-report'
+    )
 
 
 if __name__ == '__main__':
