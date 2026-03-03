@@ -58,6 +58,7 @@ def admin_dashboard():
         'recent_appointments': appointments_data
     })
 
+
 # Get all departments
 @bp_app.route('/admin/departments', methods=['GET'])
 @jwt_required()
@@ -141,7 +142,6 @@ def get_doctors():
 
 # Search doctors by name or specialization
 @bp_app.route('/admin/doctors/search', methods=['GET'])
-@role_required('admin')
 @jwt_required()
 def search_doctors():
     query = request.args.get('query', '').lower()

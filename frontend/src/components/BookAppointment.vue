@@ -122,7 +122,7 @@ export default {
     async fetchDoctors() {
       try {
         const token = localStorage.getItem('token');
-        const response = await axios.get('/api/doctors', {
+        const response = await axios.get('/api/admin/doctors', {
           headers: { Authorization: `Bearer ${token}` }
         });
         this.doctors = response.data;
@@ -140,7 +140,7 @@ export default {
 
       try {
         const token = localStorage.getItem('token');
-        const response = await axios.get(`/api/doctors/search?query=${this.searchQuery}`, {
+        const response = await axios.get(`/api/admin/doctors/search?query=${this.searchQuery}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         this.searchResults = response.data;
