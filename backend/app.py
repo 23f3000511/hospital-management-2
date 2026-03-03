@@ -80,7 +80,7 @@ def setup_periodic_tasks(sender, **kwargs):
         name='daily-appointment-reminders'
     )
 
-    # Should run on 1st day of every month at 9:00 AM
+   
     
     sender.add_periodic_task(
         crontab(day_of_month=1, hour=9, minute=0),  # Testing: every 3 minutes

@@ -8,7 +8,7 @@
         <router-link to="/admin/doctors">Doctors</router-link>
         <router-link to="/admin/patients">Patients</router-link>
         <router-link to="/admin/appointments">Appointments</router-link>
-        <a href="#" @click="logout" style="color: #ff6b6b;">Logout</a>
+        <a href="#" @click="logout" style="color:orangered;">Logout</a>
       </div>
     </nav>
 

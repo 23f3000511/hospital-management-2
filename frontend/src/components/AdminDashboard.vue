@@ -9,7 +9,7 @@
           <router-link to="/admin/doctors" class="nav-link"><i class="fas fa-user-md"></i> Doctors</router-link>
           <router-link to="/admin/patients" class="nav-link"><i class="fas fa-users"></i> Patients</router-link>
           <router-link to="/admin/appointments" class="nav-link"><i class="fas fa-calendar-check"></i> Appointments</router-link>
-          <a href="#" @click.prevent="logout" class="nav-link text-danger"><i class="fas fa-sign-out-alt"></i> Logout</a>
+          <a href="#" @click.prevent="logout" style="color: orangered;" class="nav-link text-danger"><i class="fas fa-sign-out-alt"></i> Logout</a>
         </div>
       </div>
     </nav>
@@ -22,76 +22,40 @@
         </div>
       </div>
 
-      <div class="row mb-4">
-        <div class="col-md-3">
-          <div class="card stat-card border-primary">
-            <div class="card-body text-center">
-              <i class="fas fa-building fa-3x text-primary mb-3"></i>
-              <h2 class="fw-bold">{{ stats.total_departments }}</h2>
-              <p class="text-muted mb-0">Departments</p>
-            </div>
-          </div>
+      <div class="stats-container">
+        <div class="stat-card">
+          <h2 class="stat-number">{{ stats.total_departments }}</h2>
+          <p class="stat-label">Departments</p>
         </div>
-        <div class="col-md-3">
-          <div class="card stat-card border-success">
-            <div class="card-body text-center">
-              <i class="fas fa-user-md fa-3x text-success mb-3"></i>
-              <h2 class="fw-bold">{{ stats.total_doctors }}</h2>
-              <p class="text-muted mb-0">Doctors</p>
-            </div>
-          </div>
+        <div class="stat-card">
+          <h2 class="stat-number">{{ stats.total_doctors }}</h2>
+          <p class="stat-label">Doctors</p>
         </div>
-        <div class="col-md-3">
-          <div class="card stat-card border-info">
-            <div class="card-body text-center">
-              <i class="fas fa-users fa-3x text-info mb-3"></i>
-              <h2 class="fw-bold">{{ stats.total_patients }}</h2>
-              <p class="text-muted mb-0">Patients</p>
-            </div>
-          </div>
+        <div class="stat-card">
+          <h2 class="stat-number">{{ stats.total_patients }}</h2>
+          <p class="stat-label">Patients</p>
         </div>
-        <div class="col-md-3">
-          <div class="card stat-card border-warning">
-            <div class="card-body text-center">
-              <i class="fas fa-calendar-check fa-3x text-warning mb-3"></i>
-              <h2 class="fw-bold">{{ stats.total_appointments }}</h2>
-              <p class="text-muted mb-0">Appointments</p>
-            </div>
-          </div>
+        <div class="stat-card">
+          <h2 class="stat-number">{{ stats.total_appointments }}</h2>
+          <p class="stat-label">Appointments</p>
         </div>
       </div>
 
-      <div class="row mb-4">
-        <div class="col-12">
-          <div class="card">
-            <div class="card-header bg-primary text-white">
-              <h5 class="mb-0"><i class="fas fa-bolt"></i> Quick Actions</h5>
-            </div>
-            <div class="card-body">
-              <div class="row g-3">
-                <div class="col-md-3">
-                  <button @click="$router.push('/admin/departments')" class="btn btn-outline-primary w-100">
-                    <i class="fas fa-plus-circle"></i> Manage Departments
-                  </button>
-                </div>
-                <div class="col-md-3">
-                  <button @click="$router.push('/admin/doctors')" class="btn btn-outline-success w-100">
-                    <i class="fas fa-user-plus"></i> Manage Doctors
-                  </button>
-                </div>
-                <div class="col-md-3">
-                  <button @click="$router.push('/admin/appointments')" class="btn btn-outline-warning w-100">
-                    <i class="fas fa-calendar-alt"></i> View Appointments
-                  </button>
-                </div>
-                <div class="col-md-3">
-                  <button @click="$router.push('/admin/patients')" class="btn btn-outline-info w-100">
-                    <i class="fas fa-users"></i> Manage Patients
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+      <div class="quick-actions-section">
+        <h5 class="section-title">Quick Actions</h5>
+        <div class="actions-container">
+          <button @click="$router.push('/admin/departments')" class="action-btn action-btn-primary">
+            <i class="fas fa-plus-circle"></i> Manage Departments
+          </button>
+          <button @click="$router.push('/admin/doctors')" class="action-btn action-btn-success">
+            <i class="fas fa-user-plus"></i> Manage Doctors
+          </button>
+          <button @click="$router.push('/admin/appointments')" class="action-btn action-btn-warning">
+            <i class="fas fa-calendar-alt"></i> View Appointments
+          </button>
+          <button @click="$router.push('/admin/patients')" class="action-btn action-btn-info">
+            <i class="fas fa-users"></i> Manage Patients
+          </button>
         </div>
       </div>
 

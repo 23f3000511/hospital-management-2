@@ -107,18 +107,29 @@ table tr:hover {
 }
 
 .navbar {
-  background-color: #2c3e50;
-  color: white;
+  background-color: #0a64c4;
+  color: black;
   padding: 15px 20px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  font-size: 1rem;
+}
+
+.navbar-brand {
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.nav-link {
+  font-size: 1.5rem ;
 }
 
 .navbar a {
-  color: white;
+  color: black;
   text-decoration: none;
   margin: 0 15px;
+  font-size: 1.2rem;
 }
 
 .navbar a:hover {
@@ -132,23 +143,110 @@ table tr:hover {
   margin-bottom: 30px;
 }
 
+.stats-container {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
 .stat-card {
-  background: white;
-  color: black;
-  padding: 20px;
+  flex: 1;
+  background: skyblue;
+  border: 1px solid black;
   border-radius: 8px;
+  padding: 2rem;
   text-align: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
 }
 
-.stat-card h3 {
-  font-size: 32px;
-  margin-bottom: 10px;
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
-.stat-card p {
-  font-size: 14px;
-  opacity: 0.9;
+.stat-number {
+  font-size: 3rem;
+  font-weight: 600;
+  color: black;
+  margin: 0 0 0.5rem 0;
 }
+
+.stat-label {
+  font-size: 2rem;
+  color: black;
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.quick-actions-section {
+  margin-bottom: 1rem;
+}
+
+.section-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 1rem;
+}
+
+.actions-container {
+  display: flex;
+  gap: 1rem;
+}
+
+.action-btn {
+  flex: 1;
+  padding: 1rem;
+  background: #ffffff;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.action-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.action-btn i {
+  margin-right: 0.5rem;
+}
+
+
+.action-btn-primary {
+  border-color: blue;
+  color: blue;
+  background:white;
+}
+
+.action-btn-success {
+  border-color: green;  
+  color: green;
+  background: white;
+}
+
+
+
+.action-btn-warning {
+  border-color: orange;
+  color: orange;
+  background: white;
+}
+
+
+
+.action-btn-info {
+  border-color:rgb(235, 4, 43);
+  color: rgb(224, 12, 47);
+  background: white;
+}
+
 
 .alert {
   padding: 15px;
@@ -164,7 +262,7 @@ table tr:hover {
 
 .alert-danger {
   background-color: #f8d7da;
-  color: #721c24;
+  color: red;
   border: 1px solid #f5c6cb;
 }
 
