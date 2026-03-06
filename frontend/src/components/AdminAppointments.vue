@@ -20,12 +20,14 @@
         <div style="display: flex; gap: 10px;">
           <button @click="filterStatus = ''" :class="filterStatus === '' ? 'btn btn-primary' : 'btn'" 
                   style="background-color: #666;">All</button>
+           <button @click="filterStatus = 'Available'" :class="filterStatus === 'Available' ? 'btn btn-primary' : 'btn'"
+                  style="background-color: cyan;">Available</button>
           <button @click="filterStatus = 'Booked'" :class="filterStatus === 'Booked' ? 'btn btn-primary' : 'btn'"
-                  style="background-color: #17a2b8;">Booked</button>
+                  style="background-color: green;">Booked</button>
           <button @click="filterStatus = 'Completed'" :class="filterStatus === 'Completed' ? 'btn btn-primary' : 'btn'"
-                  style="background-color: #28a745;">Completed</button>
+                  style="background-color: orange;">Completed</button>
           <button @click="filterStatus = 'Cancelled'" :class="filterStatus === 'Cancelled' ? 'btn btn-primary' : 'btn'"
-                  style="background-color: #dc3545;">Cancelled</button>
+                  style="background-color: red;">Cancelled</button>
         </div>
       </div>
 
@@ -102,6 +104,7 @@ export default {
       if (status === 'Booked') return 'badge badge-info';
       if (status === 'Completed') return 'badge badge-success';
       if (status === 'Cancelled') return 'badge badge-danger';
+      if (status === 'Available') return 'badge badge-warning';
       return 'badge';
     },
     logout() {

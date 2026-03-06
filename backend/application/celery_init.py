@@ -3,7 +3,7 @@ from flask import Flask
 
 class FlaskTask(Task):
     """Custom Celery task that runs within Flask application context."""
-    flask_app: Flask = None
+    flask_app: Flask = None 
     
     def __call__(self, *args: object, **kwargs: object):
         if self.flask_app:
@@ -21,3 +21,7 @@ def celery_init_app(app):
     
     app.extensions["celery"] = celery_app
     return celery_app
+
+#for celeery worker: celery -A app.celery worker --pool=threads --loglevel=info
+# for celery beat: celery -A app.celery beat --loglevel=info
+#make sure ubuntu is on venv created

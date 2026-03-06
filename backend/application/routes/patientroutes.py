@@ -18,7 +18,7 @@ bp_app.route('/patient/dashboard')
 @jwt_required()
 @cache.cached(timeout=30, key_prefix='patient_dashboard')
 def patient_dashboard():
-    # Get upcoming appointments
+    
     today = date.today()
     upcoming = Appointment.query.filter(
         Appointment.patient_id == current_user.id,
@@ -26,7 +26,7 @@ def patient_dashboard():
         Appointment.status == 'Booked'
     ).order_by(Appointment.appointment_date, Appointment.appointment_time).all()
     
-    # Get recent appointments
+
     recent = Appointment.query.filter_by(
         patient_id=current_user.id
     ).order_by(Appointment.appointment_date.desc()).limit(5).all()
@@ -71,17 +71,17 @@ def book_appointment():
     if not slot_id:
         return make_response(jsonify({"message": "Slot ID is required"}), 400)
     
-    # Get the appointment slot
+    
     appointment_slot = Appointment.query.get(slot_id)
     
     if not appointment_slot:
         return make_response(jsonify({"message": "Appointment slot not found"}), 404)
     
-    # Check if slot is available
+   
     if appointment_slot.status != 'Available':
         return make_response(jsonify({"message": "This slot is no longer available"}), 409)
     
-    # Book the slot
+    
     appointment_slot.patient_id = current_user.id
     appointment_slot.status = 'Booked'
     appointment_slot.reason = reason
@@ -93,8 +93,8 @@ def book_appointment():
         "appointment_id": appointment_slot.id
     }), 200)
 
-# Get patient's appointments
-@bp_app.route('/patient/appointments', methods=['GET'])
+
+@bp_app.route('/patient/appointments', methods=['GET'])# Get patient's appointments
 @role_required('patient')
 def get_patient_appointments():
     appointments = Appointment.query.filter_by(
@@ -120,7 +120,7 @@ def get_patient_appointments():
     
     return jsonify(appt_list)
 
-# Cancel appointment
+
 @bp_app.route('/patient/appointments/<int:appointment_id>/cancel', methods=['PUT'])
 @role_required('patient')
 def cancel_appointment(appointment_id):
@@ -137,11 +137,11 @@ def cancel_appointment(appointment_id):
     
     return jsonify({"message": "Appointment cancelled successfully"})
 
-# View treatment history (for patient)
+
 @bp_app.route('/patient/treatment-history', methods=['GET'])
 @role_required('patient')
 def view_treatment_history():
-    # Get all completed appointments
+    
     appointments = Appointment.query.filter_by(
         patient_id=current_user.id,
         status='Completed'
@@ -166,7 +166,7 @@ def view_treatment_history():
     
     return jsonify(history)
 
-# Get patient profile
+
 @bp_app.route('/patient/profile', methods=['GET'])
 @role_required('patient')
 def get_patient_profile():
@@ -183,7 +183,7 @@ def get_patient_profile():
         'address': patient.address
     })
 
-# Update patient profile
+
 @bp_app.route('/patient/profile', methods=['PUT'])
 @role_required('patient')
 def update_patient_profile():
@@ -194,7 +194,7 @@ def update_patient_profile():
     
     data = request.json
     
-    # Update allowed fields
+  
     if 'full_name' in data:
         patient.full_name = data['full_name']
     
@@ -203,10 +203,9 @@ def update_patient_profile():
     
     if 'address' in data:
         patient.address = data['address']
-    
-    # Handle password update if provided
+   
     if 'new_password' in data and data['new_password']:
-        # Verify current password first
+        
         current_password = data.get('current_password')
         if not current_password or not check_password_hash(patient.password, current_password):
             return make_response(jsonify({"message": "Current password is incorrect"}), 400)
@@ -220,20 +219,20 @@ def update_patient_profile():
         db.session.rollback()
         return make_response(jsonify({"message": f"Failed to update profile: {str(e)}"}), 500)
 
-# Export treatment history as CSV (async job)
-@bp_app.route('/patient/export-csv', methods=['POST'])
+
+@bp_app.route('/patient/export-csv', methods=['POST'])# Export treatment history as CSV (async job) new feature in mad2
 @role_required('patient')
 def export_csv():
-    # Trigger async Celery task
-    task = export_treatment_csv.delay(current_user.id)
+   
+    task = export_treatment_csv.delay(current_user.id) # Trigger async Celery task
     
     return jsonify({
         "message": "Export started. You will receive an email when it's ready.",
         "task_id": task.id
     })
 
-# Check CSV export status
-@bp_app.route('/patient/export-status/<task_id>', methods=['GET'])
+
+@bp_app.route('/patient/export-status/<task_id>', methods=['GET'])# Check CSV export status
 @role_required('patient')
 def check_export_status(task_id):
     task_result = AsyncResult(task_id)
@@ -248,8 +247,8 @@ def check_export_status(task_id):
             "status": "processing"
         })
 
-# Download CSV file
-@bp_app.route('/patient/download/<filename>', methods=['GET'])
+
+@bp_app.route('/patient/download/<filename>', methods=['GET'])# Download CSV file
 @role_required('patient')
 def download_csv(filename):
     return send_from_directory('static', filename, as_attachment=True)

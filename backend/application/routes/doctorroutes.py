@@ -18,20 +18,20 @@ bp_app = Blueprint('doctor', __name__, url_prefix='/api/')
 @role_required('doctor')
 @cache.cached(timeout=30, key_prefix='doctor_dashboard')
 def doctor_dashboard():
-    # Get doctor profile
+    
     doctor = Doctor.query.filter_by(user_id=current_user.id).first()
     
     if not doctor:
         return make_response(jsonify({"message": "Doctor profile not found"}), 404)
     
-    # Get today's appointments
+   
     today = date.today()
     today_appointments = Appointment.query.filter_by(
         doctor_id=doctor.id,
         appointment_date=today
     ).order_by(Appointment.appointment_time).all()
     
-    # Get upcoming appointments
+   
     upcoming_appointments = Appointment.query.filter(
         Appointment.doctor_id == doctor.id,
         Appointment.appointment_date > today,
@@ -40,8 +40,7 @@ def doctor_dashboard():
     
     today_list = []
     for appt in today_appointments:
-        # These are filtered by status='Booked', so patient should exist
-        # But we add safety check for consistency
+     
         patient = User.query.get(appt.patient_id)
         if patient:  # Safety check
             today_list.append({
@@ -71,7 +70,7 @@ def doctor_dashboard():
         'total_today': len(today_appointments)
     })
 
-# Get doctor's appointments
+
 @bp_app.route('/doctor/appointments', methods=['GET'])
 @role_required('doctor')
 @cache.cached(timeout=30, key_prefix='doctor_appointments') 
@@ -92,7 +91,7 @@ def get_doctor_appointments():
     
     appt_list = []
     for appt in appointments:
-        # Get patient information (may be None for available slots)
+        
         patient = None
         if appt.patient_id is not None:
             patient = User.query.get(appt.patient_id)
@@ -110,7 +109,6 @@ def get_doctor_appointments():
     
     return jsonify(appt_list)
 
-# Complete appointment (Doctor)
 @bp_app.route('/doctor/appointments/<int:appointment_id>/complete', methods=['PUT'])
 @role_required('doctor')
 def complete_appointment(appointment_id):
@@ -128,7 +126,7 @@ def complete_appointment(appointment_id):
     
     return jsonify({"message": "Appointment completed successfully"})
 
-# Cancel appointment (Doctor)
+
 @bp_app.route('/doctor/appointments/<int:appointment_id>/cancel', methods=['PUT'])
 @role_required('doctor')
 def doctor_cancel_appointment(appointment_id):
@@ -146,7 +144,7 @@ def doctor_cancel_appointment(appointment_id):
     
     return jsonify({"message": "Appointment cancelled successfully"})
 
-# Add/Update treatment history
+
 @bp_app.route('/doctor/appointments/<int:appointment_id>/treatment', methods=['POST'])
 @role_required('doctor')
 def add_treatment_history(appointment_id):
@@ -158,11 +156,11 @@ def add_treatment_history(appointment_id):
     
     data = request.json
     
-    # Check if treatment history already exists
+    
     treatment = TreatmentHistory.query.filter_by(appointment_id=appointment_id).first()
     
     if treatment:
-        # Update existing treatment
+        
         treatment.diagnosis = data.get('diagnosis', treatment.diagnosis)
         treatment.prescription = data.get('prescription', treatment.prescription)
         treatment.treatment_notes = data.get('treatment_notes', treatment.treatment_notes)
@@ -173,7 +171,7 @@ def add_treatment_history(appointment_id):
         
         treatment.updated_at = datetime.utcnow()
     else:
-        # Create new treatment history
+        
         next_visit_date = None
         if data.get('next_visit_date'):
             next_visit_date = datetime.strptime(data['next_visit_date'], '%Y-%m-%d').date()
@@ -187,14 +185,14 @@ def add_treatment_history(appointment_id):
         )
         db.session.add(treatment)
     
-    # Update appointment status to completed
+   
     appointment.status = 'Completed'
     
     db.session.commit()
     
     return jsonify({"message": "Treatment history saved successfully"})
 
-# View patient history (for doctor)
+
 @bp_app.route('/doctor/patients/<int:patient_id>/history', methods=['GET'])
 @role_required('doctor')
 def view_patient_history_doctor(patient_id):
@@ -203,7 +201,7 @@ def view_patient_history_doctor(patient_id):
     if not patient or patient.role != 'patient':
         return make_response(jsonify({"message": "Patient not found"}), 404)
     
-    # Get all completed appointments for this patient
+    
     appointments = Appointment.query.filter_by(
         patient_id=patient_id,
         status='Completed'
@@ -232,8 +230,8 @@ def view_patient_history_doctor(patient_id):
         'history': history
     })
 
-# Doctor creates a new appointment slot
-@bp_app.route('/doctor/appointment-slots', methods=['POST'])
+
+@bp_app.route('/doctor/appointment-slots', methods=['POST']) #logic same as mad-1
 @role_required('doctor')
 def create_appointment_slot():
     doctor = Doctor.query.filter_by(user_id=current_user.id).first()
@@ -248,7 +246,7 @@ def create_appointment_slot():
     if not appointment_date or not appointment_time:
         return make_response(jsonify({"message": "Date and time are required"}), 400)
     
-    # Parse date and time
+    
     from datetime import datetime as dt
     try:
         date_obj = dt.strptime(appointment_date, '%Y-%m-%d').date()
@@ -256,7 +254,7 @@ def create_appointment_slot():
     except ValueError:
         return make_response(jsonify({"message": "Invalid date or time format"}), 400)
     
-    # Check if slot already exists for this doctor at this date and time
+    
     existing_slot = Appointment.query.filter_by(
         doctor_id=doctor.id,
         appointment_date=date_obj,
@@ -266,7 +264,7 @@ def create_appointment_slot():
     if existing_slot:
         return make_response(jsonify({"message": "You already have a slot at this date and time"}), 409)
     
-    # Create new appointment slot with status='Available'
+
     new_slot = Appointment(
         doctor_id=doctor.id,
         appointment_date=date_obj,
@@ -283,11 +281,11 @@ def create_appointment_slot():
         "slot_id": new_slot.id
     }), 201)
 
-# Get available slots for a specific doctor (used by patients)
+
 @bp_app.route('/doctors/<int:doctor_id>/available-slots', methods=['GET'])
 @jwt_required()
 def get_available_slots(doctor_id):
-    # Get all available appointment slots for this doctor
+    
     from datetime import date as dt_date
     today = dt_date.today()
     
@@ -310,7 +308,6 @@ def get_available_slots(doctor_id):
     
     return jsonify(slots_data)
 
-# Get doctor's own appointment slots (both available and booked)
 @bp_app.route('/doctor/appointment-slots', methods=['GET'])
 @role_required('doctor')
 def get_doctor_appointment_slots():
@@ -322,7 +319,7 @@ def get_doctor_appointment_slots():
     from datetime import date as dt_date
     today = dt_date.today()
     
-    # Get all appointment slots (available and booked)
+    
     slots = Appointment.query.filter_by(
         doctor_id=doctor.id
     ).filter(

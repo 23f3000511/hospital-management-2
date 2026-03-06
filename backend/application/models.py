@@ -1,3 +1,4 @@
+#note all have been taken same from mad 1 as per instructions from discourse
 from .database import db
 from datetime import datetime
 

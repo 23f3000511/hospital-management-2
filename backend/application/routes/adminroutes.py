@@ -27,11 +27,11 @@ def admin_dashboard():
     
     appointments_data = []
     for appt in recent_appointments:
-        # Get doctor information (always present)
+        
         doctor = Doctor.query.get(appt.doctor_id)
         doctor_user = User.query.get(doctor.user_id)
         
-        # Get patient information (may be None for available slots)
+        
         patient = None
         if appt.patient_id is not None:
             patient = User.query.get(appt.patient_id)
@@ -59,7 +59,7 @@ def admin_dashboard():
     })
 
 
-# Get all departments
+# Departments
 @bp_app.route('/admin/departments', methods=['GET'])
 @jwt_required()
 @cache.cached(timeout=60, key_prefix='all_departments')
@@ -72,7 +72,7 @@ def get_departments():
     } for dept in departments]
     return jsonify(dept_list)
 
-# Add department (Admin only)
+# Adding Department 
 @bp_app.route('/admin/departments', methods=['POST'])
 @role_required('admin')
 def add_department():
@@ -94,7 +94,7 @@ def add_department():
 
     return make_response(jsonify({"message": "Department created successfully", "id": new_dept.id}), 201)
 
-# Delete department (Admin only)    
+# Delete department   
 @bp_app.route('/admin/departments/<int:dept_id>', methods=['DELETE'])   
 @role_required('admin')
 def delete_department(dept_id):
@@ -104,7 +104,7 @@ def delete_department(dept_id):
     if not dept:
         return make_response(jsonify({"message": "Department not found"}), 404)
     
-    # Check if any doctors are assigned to this department
+    
     assigned_doctors = Doctor.query.filter_by(department_id=dept_id).count()
     if assigned_doctors > 0:
         return make_response(jsonify({"message": "Cannot delete department with assigned doctors"}), 400)
@@ -114,7 +114,7 @@ def delete_department(dept_id):
     
     return jsonify({"message": "Department deleted successfully"})          
 
-# Get all doctors
+# Doctors by admin
 @bp_app.route('/admin/doctors', methods=['GET'])
 @jwt_required()
 @cache.cached(timeout=30, key_prefix='all_doctors')
@@ -140,7 +140,6 @@ def get_doctors():
     
     return jsonify(doctor_list)
 
-# Search doctors by name or specialization
 @bp_app.route('/admin/doctors/search', methods=['GET'])
 @jwt_required()
 def search_doctors():
@@ -171,26 +170,26 @@ def search_doctors():
     
     return jsonify(results)
 
-# Add doctor (Admin only)
-@bp_app.route('/admin/doctors', methods=['POST'])
+
+@bp_app.route('/admin/doctors', methods=['POST'])  #adding doctor
 @jwt_required()
 @role_required('admin')
 def add_doctor():
     cache.delete('all_doctors')
     data = request.json
     
-    # First create user account
+    
     email = data.get('email')
     password = data.get('password')
     full_name = data.get('full_name')
     phone = data.get('phone')
     
-    # Check if user exists
+   
     existing_user = User.query.filter_by(email=email).first()
     if existing_user:
         return make_response(jsonify({"message": "User with this email already exists"}), 409)
     
-    # Create user with doctor role
+  
     new_user = User(
         email=email,
         password=generate_password_hash(password),
@@ -199,9 +198,9 @@ def add_doctor():
         role='doctor'
     )
     db.session.add(new_user)
-    db.session.flush()  # Get user ID without committing
+    db.session.flush()  
     
-    # Create doctor profile
+    
     new_doctor = Doctor(
         user_id=new_user.id,
         department_id=data.get('department_id'),
@@ -215,8 +214,8 @@ def add_doctor():
     
     return make_response(jsonify({"message": "Doctor added successfully", "id": new_doctor.id}), 201)
 
-# Edit doctor (Admin only)
-@bp_app.route('/admin/doctors/<int:doctor_id>', methods=['PUT'])
+
+@bp_app.route('/admin/doctors/<int:doctor_id>', methods=['PUT'])  # editing doctor
 @jwt_required()
 @role_required('admin')
 def edit_doctor(doctor_id):
@@ -232,7 +231,7 @@ def edit_doctor(doctor_id):
     
     data = request.json
     
-    # Check if email is being changed and if it's unique
+    
     new_email = data.get('email')
     if new_email and new_email != user.email:
         existing_user = User.query.filter_by(email=new_email).first()
@@ -240,18 +239,18 @@ def edit_doctor(doctor_id):
             return make_response(jsonify({"message": "Email already exists"}), 409)
         user.email = new_email
     
-    # Update user fields
+   
     user.full_name = data.get('full_name', user.full_name)
     user.phone = data.get('phone', user.phone)
     
-    # Update doctor fields
+    
     doctor.department_id = data.get('department_id', doctor.department_id)
     doctor.specialization = data.get('specialization', doctor.specialization)
     doctor.qualification = data.get('qualification', doctor.qualification)
     doctor.experience_years = data.get('experience_years', doctor.experience_years)
     doctor.consultation_fee = data.get('consultation_fee', doctor.consultation_fee)
     
-    # Update password if provided
+   
     new_password = data.get('new_password')
     if new_password and new_password.strip():
         user.password = generate_password_hash(new_password)
@@ -259,8 +258,8 @@ def edit_doctor(doctor_id):
     db.session.commit()
     return jsonify({"message": "Doctor updated successfully"})
 
-# Delete doctor (Admin only) - CASCADE DELETE
-@bp_app.route('/admin/doctors/<int:doctor_id>', methods=['DELETE'])
+
+@bp_app.route('/admin/doctors/<int:doctor_id>', methods=['DELETE'])  # deleting doctor with cascade delete effect for appointments and treatment history
 @jwt_required()
 @role_required('admin')
 def delete_doctor(doctor_id):
@@ -275,34 +274,33 @@ def delete_doctor(doctor_id):
         return make_response(jsonify({"message": "Doctor user not found"}), 404)
     
     try:
-        # Get all appointments for this doctor
+       
         appointments = Appointment.query.filter_by(doctor_id=doctor_id).all()
         
-        # Delete treatment history for each appointment
+      
         for appointment in appointments:
             treatment = TreatmentHistory.query.filter_by(appointment_id=appointment.id).first()
             if treatment:
                 db.session.delete(treatment)
         
-        # Delete all appointments
+       
         for appointment in appointments:
             db.session.delete(appointment)
-        
-        # Delete doctor availability slots
-        availability_slots = DoctorAvailability.query.filter_by(doctor_id=doctor_id).all()
+
+    
+        availability_slots = DoctorAvailability.query.filter_by(doctor_id=doctor_id).all() # as per milstones
         for slot in availability_slots:
             db.session.delete(slot)
         
-        # Delete doctor record
+    
         db.session.delete(doctor)
         
-        # Delete user record
         db.session.delete(user)
         
         db.session.commit()
         
-        # Clear all related caches
-        cache.delete('all_doctors')
+        
+        cache.delete('all_doctors') # Clear all related caches to remove error 
         cache.clear()
         
         return jsonify({"message": f"Doctor {user.full_name} and all related records have been permanently deleted from the database"})
@@ -310,8 +308,8 @@ def delete_doctor(doctor_id):
         db.session.rollback()
         return make_response(jsonify({"message": f"Failed to delete doctor: {str(e)}"}), 500)
 
-# Delete/Deactivate patient (Admin only)
-# Delete patient (Admin only) - CASCADE DELETE
+
+# Delete patient
 @bp_app.route('/admin/patients/<int:patient_id>', methods=['DELETE'])
 @role_required('admin')
 @jwt_required()
@@ -323,26 +321,26 @@ def delete_patient(patient_id):
         return make_response(jsonify({"message": "Patient not found"}), 404)
     
     try:
-        # Get all appointments for this patient
+        
         appointments = Appointment.query.filter_by(patient_id=patient_id).all()
         
-        # Delete treatment history for each appointment
+        
         for appointment in appointments:
             treatment = TreatmentHistory.query.filter_by(appointment_id=appointment.id).first()
             if treatment:
                 db.session.delete(treatment)
         
-        # Delete all appointments
+       
         for appointment in appointments:
             db.session.delete(appointment)
         
-        # Delete patient record (user)
+        
         db.session.delete(patient)
         
         db.session.commit()
         
-        # Clear all related caches
-        cache.delete('all_patients')
+     
+        cache.delete('all_patients') #same logic used avobe for doctor to clear cache after deleting patient
         cache.clear()
         
         return jsonify({"message": f"Patient {patient.full_name} and all related records have been permanently deleted from the database"})
@@ -350,8 +348,8 @@ def delete_patient(patient_id):
         db.session.rollback()
         return make_response(jsonify({"message": f"Failed to delete patient: {str(e)}"}), 500)
 
-# Get all patients (Admin only)
-@bp_app.route('/admin/patients', methods=['GET'])
+
+@bp_app.route('/admin/patients', methods=['GET']) #patients routes
 @role_required('admin')
 @cache.cached(timeout=30, key_prefix='all_patients')
 def get_patients():
@@ -367,8 +365,8 @@ def get_patients():
     
     return jsonify(patient_list)
 
-# Search patients (Admin only)
-@bp_app.route('/admin/patients/search', methods=['GET'])
+
+@bp_app.route('/admin/patients/search', methods=['GET']) # same as doctor
 @role_required('admin')
 def search_patients():
     query = request.args.get('query', '').lower()
@@ -391,7 +389,6 @@ def search_patients():
     
     return jsonify(results)
 
-# Edit patient details (Admin only)
 @bp_app.route('/admin/patients/<int:patient_id>', methods=['PUT'])
 @role_required('admin')
 def edit_patient(patient_id):
@@ -403,7 +400,7 @@ def edit_patient(patient_id):
     
     data = request.json
     
-    # Check if email is being changed and if it's unique
+    
     new_email = data.get('email')
     if new_email and new_email != patient.email:
         existing_user = User.query.filter_by(email=new_email).first()
@@ -415,11 +412,11 @@ def edit_patient(patient_id):
     patient.phone = data.get('phone', patient.phone)
     patient.address = data.get('address', patient.address)
     
-    # Update gender if provided
+   
     if 'gender' in data:
         patient.gender = data.get('gender')
     
-    # Update age and dob if provided
+    
     dob = data.get('dob')
     if dob:
         try:
@@ -428,7 +425,7 @@ def edit_patient(patient_id):
         except ValueError:
             pass
     
-    # Update password if provided
+  
     new_password = data.get('new_password')
     if new_password and new_password.strip():
         patient.password = generate_password_hash(new_password)
@@ -436,7 +433,7 @@ def edit_patient(patient_id):
     db.session.commit()
     return jsonify({"message": "Patient updated successfully"})
 
-# Get all appointments (Admin only)
+
 @bp_app.route('/admin/appointments', methods=['GET'])
 @role_required('admin')
 def get_all_appointments():
@@ -444,16 +441,16 @@ def get_all_appointments():
     
     appt_list = []
     for appt in appointments:
-        # Get doctor information (always present)
+        
         doctor = Doctor.query.get(appt.doctor_id)
         doctor_user = User.query.get(doctor.user_id)
         
-        # Get patient information (may be None for available slots)
+        
         patient = None
         if appt.patient_id is not None:
             patient = User.query.get(appt.patient_id)
         
-        # Build response with safe handling of None patient
+        
         appt_list.append({
             'id': appt.id,
             'patient_id': patient.id if patient else None,
@@ -468,7 +465,6 @@ def get_all_appointments():
     
     return jsonify(appt_list)
 
-# Update appointment status (Admin only)
 @bp_app.route('/admin/appointments/<int:appointment_id>/status', methods=['PUT'])
 @role_required('admin')
 def update_appointment_status(appointment_id):
@@ -480,7 +476,7 @@ def update_appointment_status(appointment_id):
     data = request.json
     status = data.get('status')
     
-    if status not in ['Booked', 'Cancelled', 'Completed']:
+    if status not in ['Available', 'Booked', 'Cancelled', 'Completed']:
         return make_response(jsonify({"message": "Invalid status"}), 400)
     
     appointment.status = status

@@ -24,7 +24,7 @@ def create_app():
         print("Starting Local Development")
         app.config.from_object(LocalDevelopmentConfig)
     
-    # Create instance directory if it doesn't exist
+    # Create instance directory if it doesn't exist question asked in mad 1 viva 
     db_dir = app.config.get('SQLITE_DB_DIR')
     if db_dir and not os.path.exists(db_dir):
         os.makedirs(db_dir)
@@ -75,7 +75,7 @@ def setup_periodic_tasks(sender, **kwargs):
     # Should run daily at 8:00 AM
    
     sender.add_periodic_task(
-        crontab(hour=8, minute=0),  # Testing: every 1 minute
+        crontab(hour=8, minute=0),  # (minute='*/1') change for testing every 3 minutes
         daily_reminder.s(),
         name='daily-appointment-reminders'
     )
@@ -83,7 +83,7 @@ def setup_periodic_tasks(sender, **kwargs):
    
     
     sender.add_periodic_task(
-        crontab(day_of_month=1, hour=9, minute=0),  # Testing: every 3 minutes
+        crontab(day_of_month=1, hour=9, minute=0),  # (minute='*/3') change for testing every 3 minutes
         monthly_report.s(),
         name='monthly-activity-report'
     )
