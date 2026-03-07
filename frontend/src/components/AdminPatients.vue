@@ -35,6 +35,8 @@
             <tr>
               <th>ID</th>
               <th>Name</th>
+              <th>Gender</th>
+              <th>Age</th>
               <th>Email</th>
               <th>Phone</th>
               <th>Address</th>
@@ -46,6 +48,8 @@
             <tr v-for="patient in displayPatients" :key="patient.id">
               <td>{{ patient.id }}</td>
               <td>{{ patient.name }}</td>
+              <td>{{ patient.gender || 'N/A' }}</td>
+              <td>{{ patient.age || 'N/A' }}</td>
               <td>{{ patient.email }}</td>
               <td>{{ patient.phone }}</td>
               <td>{{ patient.address }}</td>
@@ -73,6 +77,19 @@
               <input type="text" v-model="editingPatient.name" required />
             </div>
             <div class="form-group">
+            <div class="form-group">
+              <label>Gender</label>
+              <select v-model="editingPatient.gender" required>
+                <option value="">Select Gender</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Age</label>
+              <input type="number" v-model="editingPatient.age" required />
+            </div>
               <label>Phone</label>
               <input type="tel" v-model="editingPatient.phone" required />
             </div>
@@ -156,6 +173,8 @@ export default {
         const token = localStorage.getItem('token');
         await axios.put(`/api/admin/patients/${this.editingPatient.id}`, {
           full_name: this.editingPatient.name,
+          gender: this.editingPatient.gender,
+          age: this.editingPatient.age,
           phone: this.editingPatient.phone,
           address: this.editingPatient.address
         }, {

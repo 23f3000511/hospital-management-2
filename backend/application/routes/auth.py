@@ -24,9 +24,14 @@ def register():
     email = data.get('email')
     password = data.get('password')
     full_name = data.get('full_name')
+    gender = data.get('gender')
+    age = data.get('age')
     phone = data.get('phone')
     address = data.get('address', '')
     role = data.get('role', 'patient')  # default role is patient
+
+    if role == 'doctor':
+        return make_response(jsonify({"message": "Doctor registration is not allowed. Please contact an admin."}), 403)
 
     if not all([email, password, full_name, phone]):
         return make_response(jsonify({"message": "Missing required fields"}), 400)
@@ -39,6 +44,8 @@ def register():
         email=email,
         password=generate_password_hash(password),
         full_name=full_name,
+        gender=gender,
+        age=age,
         phone=phone,
         address=address,
         role=role

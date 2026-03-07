@@ -11,6 +11,9 @@ class User(db.Model):
     full_name = db.Column(db.String(100), nullable=False)
     phone = db.Column(db.String(20), nullable=False)
     address = db.Column(db.String(500))
+    gender = db.Column(db.String(10))  
+    date_of_birth = db.Column(db.Date)
+    age = db.Column(db.Integer)
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.now)
     

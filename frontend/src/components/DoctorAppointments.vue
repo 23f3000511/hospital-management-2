@@ -88,10 +88,7 @@
               <label>Treatment Notes</label>
               <textarea v-model="treatmentData.treatment_notes" rows="4"></textarea>
             </div>
-            <div class="form-group">
-              <label>Next Visit Date (Optional)</label>
-              <input type="date" v-model="treatmentData.next_visit_date" />
-            </div>
+            
             <div style="display: flex; gap: 10px;">
               <button type="submit" class="btn btn-success">Save & Complete</button>
               <button type="button" @click="showTreatmentModal = false" class="btn btn-danger">Cancel</button>
@@ -119,7 +116,7 @@
               <p><strong>Diagnosis:</strong> {{ record.diagnosis }}</p>
               <p><strong>Prescription:</strong> {{ record.prescription }}</p>
               <p v-if="record.treatment_notes"><strong>Notes:</strong> {{ record.treatment_notes }}</p>
-              <p v-if="record.next_visit_date"><strong>Next Visit:</strong> {{ record.next_visit_date }}</p>
+              
             </div>
           </div>
           
@@ -152,7 +149,7 @@ export default {
         diagnosis: '',
         prescription: '',
         treatment_notes: '',
-        next_visit_date: ''
+        
       },
       loading: true
     }
@@ -186,7 +183,7 @@ export default {
         diagnosis: '',
         prescription: '',
         treatment_notes: '',
-        next_visit_date: ''
+      
       };
       this.showTreatmentModal = true;
     },

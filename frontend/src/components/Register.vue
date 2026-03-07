@@ -13,6 +13,21 @@
         </div>
 
         <div class="form-group">
+          <label>Gender</label>
+          <select v-model="formData.gender" required>
+            <option value="">Select Gender</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" v-model="formData.age" required placeholder="Enter your age" />
+        </div>
+
+        <div class="form-group">
           <label>Email</label>
           <input type="email" v-model="formData.email" required placeholder="Enter your email" />
         </div>
@@ -37,13 +52,7 @@
           <input type="password" v-model="confirmPassword" required placeholder="Confirm your password" />
         </div>
 
-        <div class="form-group">
-          <label>Register As</label>
-          <select v-model="formData.role" required>
-            <option value="patient">Patient</option>
-            <option value="doctor">Doctor (Requires Admin Approval)</option>
-          </select>
-        </div>
+        <input type="hidden" v-model="formData.role" />
 
         <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 10px;">
           Register
@@ -67,6 +76,8 @@ export default {
     return {
       formData: {
         full_name: '',
+        gender: '',
+        age: '',
         email: '',
         phone: '',
         address: '',

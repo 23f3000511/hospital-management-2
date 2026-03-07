@@ -357,6 +357,8 @@ def get_patients():
     patient_list = [{
         'id': patient.id,
         'name': patient.full_name,
+        'gender': patient.gender,
+        'age': patient.age,
         'email': patient.email,
         'phone': patient.phone,
         'address': patient.address,
@@ -382,6 +384,8 @@ def search_patients():
             results.append({
                 'id': patient.id,
                 'name': patient.full_name,
+                'gender': patient.gender,
+                'age': patient.age,
                 'email': patient.email,
                 'phone': patient.phone,
                 'address': patient.address
@@ -416,15 +420,8 @@ def edit_patient(patient_id):
     if 'gender' in data:
         patient.gender = data.get('gender')
     
-    
-    dob = data.get('dob')
-    if dob:
-        try:
-            patient.dob = datetime.strptime(dob, '%Y-%m-%d').date()
-            patient.age = datetime.now().year - patient.dob.year
-        except ValueError:
-            pass
-    
+    if 'age' in data:
+        patient.age = data.get('age')
   
     new_password = data.get('new_password')
     if new_password and new_password.strip():
